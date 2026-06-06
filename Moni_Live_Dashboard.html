@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moni — Live Launch Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--gd:#0E3B2C;--green:#1B6B4C;--gm:#2E8B5E;--coral:#FF6B57;--coralD:#EE5540;--mint:#EAF3EE;--mint2:#F4F8F5;--ink:#16241D;--slate:#5B6B62;--line:#D6E4DC;--white:#fff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#F0F4F1;color:var(--ink);font-size:14px}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px}
+  .topbar{display:flex;align-items:center;gap:14px;background:var(--gd);color:#fff;border-radius:16px;padding:16px 22px;box-shadow:0 8px 24px rgba(14,59,44,.18)}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--gm),var(--green));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff}
+  .topbar h1{font-size:20px;font-weight:800;letter-spacing:.2px}
+  .topbar .sub{font-size:12px;color:#9CC2AE;margin-top:2px}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .save{font-size:11px;color:#9CC2AE}
+  .btn{background:var(--coral);color:#fff;border:none;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:12px}
+  .btn.ghost{background:transparent;border:1px solid #2E8B5E;color:#CDE9E2}
+  .btn:hover{filter:brightness(1.05)}
+  .tagline{text-align:center;color:var(--green);font-weight:700;letter-spacing:1px;margin:14px 0 6px;font-size:13px}
+  /* KPI cards */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:14px 0}
+  .kpi{background:#fff;border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(14,59,44,.07);border:1px solid var(--line);position:relative;overflow:hidden}
+  .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--green)}
+  .kpi.star:before{background:var(--coral)}
+  .kpi .label{font-size:10.5px;color:var(--slate);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:26px;font-weight:800;color:var(--ink);margin:5px 0 2px;line-height:1}
+  .kpi .tgt{font-size:10.5px;color:var(--slate)}
+  .pill{display:inline-block;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:20px;margin-top:6px}
+  .pill.ok{background:#E3F2E9;color:var(--green)}
+  .pill.bad{background:#FDE6E2;color:var(--coralD)}
+  .pill.neu{background:#EEF3F0;color:var(--slate)}
+  /* tabs */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+  .tab{padding:9px 15px;border-radius:10px;background:#fff;border:1px solid var(--line);cursor:pointer;font-weight:700;font-size:12.5px;color:var(--slate)}
+  .tab.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .panel{display:none}.panel.active{display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 14px rgba(14,59,44,.07);border:1px solid var(--line);margin-bottom:16px}
+  .card h3{font-size:14px;color:var(--green);margin-bottom:4px}
+  .card .hint{font-size:11px;color:var(--slate);margin-bottom:10px}
+  .chartbox{position:relative;height:280px}
+  .chartbox.sm{height:230px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 8px;border:1px solid var(--line);text-align:center}
+  th{background:var(--gd);color:#fff;font-size:11px;font-weight:700}
+  td:first-child,th:first-child{text-align:left}
+  tr:nth-child(even) td{background:var(--mint2)}
+  input.cell{width:78px;border:1px solid var(--line);border-radius:6px;padding:5px;text-align:center;font-size:12.5px;color:#0000FF;font-weight:600;font-family:inherit}
+  input.cell:focus{outline:2px solid var(--gm);border-color:var(--gm)}
+  .calc{color:var(--ink);font-weight:700}
+  .tot td{background:var(--mint)!important;font-weight:800}
+  /* sliders */
+  .sim{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .slider{margin-bottom:16px}
+  .slider .row{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+  .slider .row b{color:var(--green)}
+  input[type=range]{width:100%;accent-color:var(--coral);height:5px}
+  .simout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .out{background:var(--mint2);border-radius:12px;padding:13px;border:1px solid var(--line)}
+  .out .l{font-size:10.5px;color:var(--slate);font-weight:700;text-transform:uppercase}
+  .out .v{font-size:23px;font-weight:800;color:var(--ink);margin-top:3px}
+  .out.hero{background:var(--gd);color:#fff}.out.hero .l{color:#9CC2AE}.out.hero .v{color:#fff}
+  .out.hero .v.good{color:#7CF0B8}.out.hero .v.warn{color:#FFB3A6}
+  /* ab tests */
+  .test{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:11px;background:#fff}
+  .test h4{font-size:13px;color:var(--ink);margin-bottom:3px}
+  .test .hyp{font-size:11.5px;color:var(--slate);margin-bottom:8px;font-style:italic}
+  .test .vars{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .vchip{flex:1;min-width:150px;background:var(--mint2);border-radius:9px;padding:8px}
+  .vchip .t{font-size:10px;color:var(--slate);font-weight:700}
+  .vchip .n{font-size:12.5px;font-weight:700;margin-top:2px}
+  .vchip.win{background:#E3F2E9;border:1px solid var(--green)}
+  .note{font-size:11px;color:var(--slate);font-style:italic;margin-top:8px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3,.sim{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">M</div>
+    <div><h1>Moni — Live Launch Dashboard</h1><div class="sub">Type into any blue field · charts update instantly · data saved automatically</div></div>
+    <div class="right"><span class="save" id="saveTag">Saved</span><button class="btn ghost" id="resetBtn">Reset data</button></div>
+  </div>
+  <div class="tagline">MOVE MONEY.&nbsp;&nbsp;KEEP MONEY.&nbsp;&nbsp;TRUST MONI.</div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <!-- OVERVIEW -->
+  <div class="panel active" data-panel="Overview">
+    <div class="grid2">
+      <div class="card"><h3>North Star — Weekly Active Savers</h3><div class="hint">The behaviour that is the value. Target: 5,000 by week 4.</div><div class="chartbox"><canvas id="nsChart"></canvas></div></div>
+      <div class="card"><h3>Budget allocation (₦12M)</h3><div class="hint">Fixed plan from the strategy (Q8).</div><div class="chartbox"><canvas id="budgetChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- FUNNEL -->
+  <div class="panel" data-panel="Funnel">
+    <div class="card"><h3>Funnel KPIs (AAARRR)</h3><div class="hint">Enter weekly counts (blue). Conversion rates compute automatically.</div>
+      <table id="funnelTable"></table></div>
+    <div class="grid2">
+      <div class="card"><h3>Funnel — latest week</h3><div class="chartbox sm"><canvas id="funnelChart"></canvas></div></div>
+      <div class="card"><h3>Conversion rates over time</h3><div class="chartbox sm"><canvas id="convChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- CHANNELS -->
+  <div class="panel" data-panel="Channels">
+    <div class="card"><h3>Channel performance</h3><div class="hint">Enter spend, new users & activated (blue). CAC and cost/activation compute live.</div>
+      <table id="channelTable"></table></div>
+    <div class="grid2">
+      <div class="card"><h3>CAC by channel (₦)</h3><div class="hint">Red line = ₦4,200 baseline.</div><div class="chartbox sm"><canvas id="cacChart"></canvas></div></div>
+      <div class="card"><h3>New users by channel</h3><div class="chartbox sm"><canvas id="usersChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- RETENTION -->
+  <div class="panel" data-panel="Retention">
+    <div class="card"><h3>Retention cohorts</h3><div class="hint">Enter cohort size and how many remain active each week. % retained computes.</div>
+      <table id="cohortTable"></table></div>
+    <div class="card"><h3>Cohort retention curves</h3><div class="hint">Goal: beat the 18% 30-day baseline (dashed).</div><div class="chartbox"><canvas id="cohortChart"></canvas></div></div>
+  </div>
+
+  <!-- TRUST -->
+  <div class="panel" data-panel="Trust">
+    <div class="grid2">
+      <div class="card"><h3>Signature trust metrics</h3><div class="hint">Enter current values (blue). Status updates automatically.</div><table id="trustTable"></table></div>
+      <div class="card"><h3>Trust scoreboard</h3><div class="chartbox"><canvas id="trustChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- AB -->
+  <div class="panel" data-panel="A/B Tests">
+    <div class="card"><h3>A/B test log</h3><div class="hint">One variable per test. Enter results — the winner highlights automatically.</div><div id="abList"></div></div>
+  </div>
+
+  <!-- SIMULATOR -->
+  <div class="panel" data-panel="Scenario Simulator">
+    <div class="card">
+      <h3>Scenario simulator — drag to see the unit economics react</h3>
+      <div class="hint">Live model. Everything below recomputes instantly. This is the "what if" room for the launch.</div>
+      <div class="sim">
+        <div id="sliders"></div>
+        <div>
+          <div class="simout" id="simOut"></div>
+          <div class="card" style="margin-top:14px"><h3>6-month active-user projection</h3><div class="chartbox sm"><canvas id="projChart"></canvas></div></div>
+        </div>
+      </div>
+      <div class="note">Model: effective acquisition = spend ÷ CAC, lifted by the referral K-factor; lifetime ≈ 1 ÷ (1 − monthly retention); LTV = ARPU × margin × lifetime; payback = CAC ÷ (ARPU × margin). Defaults use the brief's baselines (₦12M, CAC ₦4,200, 18% retention) — adjust freely.</div>
+    </div>
+  </div>
+
+  <div class="note" style="text-align:center;margin:6px 0 24px">Pre-filled with the brief's fictional client data + clearly illustrative sample weeks. Overwrite the blue fields with real numbers as the launch runs. © Moni GTM — TEGOFACK JEUKENG ANGE MICHEL.</div>
+</div>
+
+<script>
+const C={gd:'#0E3B2C',green:'#1B6B4C',gm:'#2E8B5E',coral:'#FF6B57',coralD:'#EE5540',slate:'#5B6B62',line:'#D6E4DC',mint:'#EAF3EE'};
+Chart.defaults.font.family="'Segoe UI',system-ui,sans-serif"; Chart.defaults.font.size=11; Chart.defaults.color=C.slate;
+const palette=['#10543B','#2E8B5E','#FF6B57','#EE5540','#7FB79C','#1B6B4C','#B9D8C8','#9CC2AE'];
+
+// ---------- storage wrapper (works in Claude artifact, hosted, or local) ----------
+const store={
+  async get(k){try{if(window.storage){const r=await window.storage.get(k);return r?r.value:null;}}catch(e){}try{return localStorage.getItem(k);}catch(e){return null;}},
+  async set(k,v){try{if(window.storage){await window.storage.set(k,v);return;}}catch(e){}try{localStorage.setItem(k,v);}catch(e){}}
+};
+
+// ---------- default state (brief baselines + illustrative sample) ----------
+const DEFAULT={
+  funnel:{ // [w1,w2,w3,w4] cumulative
+    reach:[200000,380000,520000,700000], installs:[1100,2600,4300,6400], signups:[650,1450,2270,3370],
+    activated:[350,850,1370,1950], was:[300,700,1100,1500], referred:[80,280,630,1130], paying:[60,240,480,620]},
+  channels:[ // name,budget,spend,users,activated
+    ['Influence (T1+T2+T3)',4000000,2400000,760,330],
+    ['Paid social',2400000,2000000,820,360],
+    ['Campus (Trust Booths)',1800000,1500000,700,540],
+    ['Referral (performance)',1500000,900000,720,520],
+    ['OOH + Pidgin radio',1000000,900000,150,55],
+    ['WhatsApp stack',600000,350000,150,110],
+    ['PR + production',500000,400000,70,28],
+    ['Test buffer',200000,80000,18,10]],
+  cohorts:[ // label,size,w1,w2,w3,w4
+    ['Launch week',2350,1500,980,720,540],
+    ['Week 2',3100,2100,1450,1020,760],
+    ['Week 3',3800,2700,1900,1400,0],
+    ['Week 4',4200,3100,0,0,0]],
+  trust:[ // name,current,target,fmt,hib
+    ['₦500 Test completion rate',0.62,0.70,'pct',true],
+    ['Avg first deposit (₦)',640,800,'naira',true],
+    ['Avg deposit after 30 days (₦)',3200,5000,'naira',true],
+    ['Withdrawal-fail rate',0.018,0.01,'pct',false],
+    ['Account-freeze rate',0.004,0,'pct',false],
+    ['Complaint rate',0.03,0.02,'pct',false],
+    ['NPS',38,50,'num',true],
+    ['Support resolution (hrs)',3.2,2,'num1',false]],
+  ab:[ // name,hyp,A,B,kpi,resA,resB
+    ['Ad creatives','If we use a real ₦500-test clip vs a comedy skit, cost/activation falls, because a low-trust audience converts on proof.','Comedy skit','Real ₦500-test clip','Cost / activation (₦)',null,null],
+    ['Messaging (DISC)','If we frame by DISC profile vs generic, click→activation rises, because it mirrors how each segment decides.','DISC-matched','Generic','Click→activation %',null,null],
+    ['Call-to-action','If the CTA is "Test us with ₦500" vs "Sign up", activation rises, because it lowers the trust barrier.','"Sign up"','"Test us with ₦500"','Activation %',null,null],
+    ['Referral incentive','If the reward is a savings boost vs cash, referred J30 retention rises and fraud falls.','Cash bonus','Savings boost','J30 retention %',null,null],
+    ['Push notifications','If pushes use an emotional/identity tone vs neutral info, reopen→save rises without raising opt-outs.','Neutral info','Emotional / identity','Reopen→save %',null,null]],
+  sim:{spend:12000000,cac:4200,activation:45,retention:30,kfactor:0.3,arpu:1200,margin:60}
+};
+let S=JSON.parse(JSON.stringify(DEFAULT));
+
+// ---------- helpers ----------
+const fmtN=n=>isFinite(n)?Math.round(n).toLocaleString('en-US'):'—';
+const fmtNa=n=>isFinite(n)?'₦'+Math.round(n).toLocaleString('en-US'):'—';
+const fmtP=n=>isFinite(n)?(n*100).toFixed(1)+'%':'—';
+const last=a=>a[a.length-1];
+let saveT; function persist(){clearTimeout(saveT);document.getElementById('saveTag').textContent='Saving…';saveT=setTimeout(async()=>{await store.set('moni_dash',JSON.stringify(S));document.getElementById('saveTag').textContent='Saved';},400);}
+
+// ---------- KPI cards ----------
+function kpiData(){
+  const ch=S.channels; const spend=ch.reduce((s,r)=>s+(+r[2]||0),0); const users=ch.reduce((s,r)=>s+(+r[3]||0),0);
+  const cac=users?spend/users:NaN;
+  const was=last(S.funnel.was), newU=last(S.funnel.signups);
+  const act= last(S.funnel.signups)? last(S.funnel.activated)/last(S.funnel.signups):NaN;
+  const c0=S.cohorts[0]; const ret=c0[1]?c0[5]/c0[1]:NaN;
+  const ref= last(S.funnel.signups)? last(S.funnel.referred)/last(S.funnel.signups):NaN;
+  const ltv=S.sim.arpu*(S.sim.margin/100)*(1/(1-S.sim.retention/100)); const ltvcac=cac?ltv/cac:NaN;
+  return [
+    {star:1,label:'Weekly Active Savers',val:fmtN(was),tgt:'Target 5,000',ok:was>=5000},
+    {label:'New sign-ups (wk)',val:fmtN(newU),tgt:'Target 7,000',ok:newU>=7000},
+    {label:'Blended CAC',val:fmtNa(cac),tgt:'Target ≤ ₦3,000',ok:cac<=3000},
+    {label:'Activation rate',val:fmtP(act),tgt:'Target 45%',ok:act>=0.45},
+    {label:'30-day retention',val:fmtP(ret),tgt:'Beat 18%',ok:ret>=0.30},
+    {label:'LTV : CAC',val:isFinite(ltvcac)?ltvcac.toFixed(1)+'x':'—',tgt:'Target ≥ 3.0x',ok:ltvcac>=3}
+  ];
+}
+function renderKpis(){
+  document.getElementById('kpis').innerHTML=kpiData().map(k=>`<div class="kpi ${k.star?'star':''}"><div class="label">${k.label}</div><div class="val">${k.val}</div><div class="tgt">${k.tgt}</div><span class="pill ${k.val==='—'?'neu':(k.ok?'ok':'bad')}">${k.val==='—'?'enter data':(k.ok?'on track':'below target')}</span></div>`).join('');
+}
+
+// ---------- tabs ----------
+const PANELS=['Overview','Funnel','Channels','Retention','Trust','A/B Tests','Scenario Simulator'];
+document.getElementById('tabs').innerHTML=PANELS.map((p,i)=>`<div class="tab ${i==0?'active':''}" data-t="${p}">${p}</div>`).join('');
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.dataset.panel===t.dataset.t));
+  setTimeout(()=>Object.values(charts).forEach(c=>c&&c.resize()),30);
+});
+
+// ---------- charts registry ----------
+const charts={};
+function mk(id,cfg){const el=document.getElementById(id);if(!el)return;if(charts[id])charts[id].destroy();charts[id]=new Chart(el,cfg);}
+
+function drawNS(){mk('nsChart',{type:'line',data:{labels:['Week 1','Week 2','Week 3','Week 4'],datasets:[{label:'Weekly Active Savers',data:S.funnel.was,borderColor:C.coral,backgroundColor:'rgba(255,107,87,.12)',fill:true,tension:.35,borderWidth:3,pointRadius:4,pointBackgroundColor:C.coral},{label:'Weekly target',data:[800,1500,2400,3500],borderColor:C.green,borderDash:[6,5],borderWidth:2,pointRadius:0,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});}
+function drawBudget(){mk('budgetChart',{type:'doughnut',data:{labels:S.channels.map(c=>c[0]),datasets:[{data:S.channels.map(c=>c[1]),backgroundColor:palette,borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'right',labels:{boxWidth:11,font:{size:10}}}}}});}
+function drawFunnel(){const f=S.funnel;mk('funnelChart',{type:'bar',data:{labels:['Installs','Sign-ups','Activated','Weekly Savers','Paying'],datasets:[{data:[last(f.installs),last(f.signups),last(f.activated),last(f.was),last(f.paying)],backgroundColor:[C.gm,C.green,C.coral,C.coralD,C.gd],borderRadius:6}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});}
+function drawConv(){const f=S.funnel;const r=(a,b)=>a.map((v,i)=>b[i]?+(v/b[i]*100).toFixed(1):0);mk('convChart',{type:'line',data:{labels:['W1','W2','W3','W4'],datasets:[{label:'Install→Signup',data:r(f.signups,f.installs),borderColor:C.gm,tension:.3,borderWidth:2},{label:'Signup→Activation',data:r(f.activated,f.signups),borderColor:C.coral,tension:.3,borderWidth:2},{label:'Activation→Saver',data:r(f.was,f.activated),borderColor:C.gd,tension:.3,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}}}}});}
+function drawCac(){const ch=S.channels;mk('cacChart',{type:'bar',data:{labels:ch.map(c=>c[0]),datasets:[{label:'CAC',data:ch.map(c=>c[3]?Math.round(c[2]/c[3]):0),backgroundColor:ch.map(c=>(c[3]&&c[2]/c[3]<=4200)?C.green:C.coral),borderRadius:5},{type:'line',label:'Baseline ₦4,200',data:ch.map(()=>4200),borderColor:C.coralD,borderDash:[5,4],borderWidth:2,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true},x:{ticks:{font:{size:8.5},maxRotation:40,minRotation:40}}}}});}
+function drawUsers(){const ch=S.channels;mk('usersChart',{type:'bar',data:{labels:ch.map(c=>c[0]),datasets:[{data:ch.map(c=>c[3]),backgroundColor:palette,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true},x:{ticks:{font:{size:8.5},maxRotation:40,minRotation:40}}}}});}
+function drawCohort(){const co=S.cohorts;const ds=co.map((r,i)=>({label:r[0],data:[100,...[r[2],r[3],r[4],r[5]].map(v=>r[1]?+(v/r[1]*100).toFixed(1):0)],borderColor:palette[i],backgroundColor:'transparent',tension:.3,borderWidth:2,pointRadius:3,spanGaps:true}));ds.push({label:'18% baseline',data:[18,18,18,18,18],borderColor:C.slate,borderDash:[5,4],borderWidth:1.5,pointRadius:0});mk('cohortChart',{type:'line',data:{labels:['W0','W1','W2','W3','W4'],datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'}}}}});}
+function drawTrust(){const t=S.trust;mk('trustChart',{type:'bar',data:{labels:t.map(r=>r[0]),datasets:[{label:'Current',data:t.map(r=>norm(r)),backgroundColor:t.map(r=>passTrust(r)?C.green:C.coral),borderRadius:5},{label:'Target',data:t.map(()=>100),backgroundColor:'rgba(0,0,0,0.05)',borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataIndex!=null?fmtTrust(t[c.dataIndex]):''}}},scales:{x:{display:false,max:110},y:{ticks:{font:{size:9.5}}}}}});}
+function norm(r){const [,cur,tgt,,hib]=r;if(tgt===0)return hib?0:(cur<=0?100:Math.max(0,100-cur*1000));return hib?Math.min(110,cur/tgt*100):Math.min(110,tgt/Math.max(cur,1e-9)*100);}
+function passTrust(r){const[,cur,tgt,,hib]=r;return hib?cur>=tgt:cur<=tgt;}
+function fmtTrust(r){const[name,cur,,fmt]=r;return name+': '+(fmt=='pct'?fmtP(cur):fmt=='naira'?fmtNa(cur):fmt=='num1'?cur.toFixed(1):fmtN(cur));}
+function drawProj(){const m=simModel();mk('projChart',{type:'line',data:{labels:['M1','M2','M3','M4','M5','M6'],datasets:[{label:'Active users',data:m.proj,borderColor:C.green,backgroundColor:'rgba(27,107,76,.12)',fill:true,tension:.35,borderWidth:3,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});}
+
+// ---------- tables ----------
+function bindInput(inp,setter){inp.addEventListener('input',()=>{const v=parseFloat(inp.value);setter(isNaN(v)?0:v);persist();refresh();});}
+function funnelTable(){
+  const rowsDef=[['Reach / impressions','reach'],['App installs','installs'],['Sign-ups','signups'],['Activated (₦500 Test)','activated'],['Weekly Active Savers ★','was'],['Referred users','referred'],['Paying users','paying']];
+  let h='<tr><th>Metric</th><th>Week 1</th><th>Week 2</th><th>Week 3</th><th>Week 4</th><th>Target</th></tr>';
+  const tgt={reach:'',installs:30000,signups:15000,activated:7000,was:5000,referred:3000,paying:1200};
+  rowsDef.forEach(([lab,key])=>{h+=`<tr><td>${lab}</td>`+[0,1,2,3].map(i=>`<td><input class="cell" data-f="${key}" data-i="${i}" value="${S.funnel[key][i]}"></td>`).join('')+`<td class="calc">${tgt[key]?fmtN(tgt[key]):'—'}</td></tr>`;});
+  const r=(a,b,i)=>b[i]?(a[i]/b[i]*100).toFixed(1)+'%':'—';
+  [['Install → Sign-up %','signups','installs'],['Sign-up → Activation %','activated','signups'],['Activation → Weekly Saver %','was','activated']].forEach(([lab,n,d])=>{h+=`<tr class="tot"><td>${lab}</td>`+[0,1,2,3].map(i=>`<td>${r(S.funnel[n],S.funnel[d],i)}</td>`).join('')+'<td>—</td></tr>';});
+  const T=document.getElementById('funnelTable');T.innerHTML=h;
+  T.querySelectorAll('input').forEach(inp=>bindInput(inp,v=>S.funnel[inp.dataset.f][+inp.dataset.i]=v));
+}
+function channelTable(){
+  let h='<tr><th>Channel</th><th>Budget (₦)</th><th>Spend (₦)</th><th>New users</th><th>CAC (₦)</th><th>Activated</th><th>Cost/activation</th></tr>';
+  S.channels.forEach((c,idx)=>{const cac=c[3]?Math.round(c[2]/c[3]):'—';const cpa=c[4]?Math.round(c[2]/c[4]):'—';
+    h+=`<tr><td>${c[0]}</td><td>${fmtNa(c[1])}</td><td><input class="cell" data-c="${idx}" data-k="2" value="${c[2]}"></td><td><input class="cell" data-c="${idx}" data-k="3" value="${c[3]}"></td><td class="calc">${cac==='—'?'—':fmtNa(cac)}</td><td><input class="cell" data-c="${idx}" data-k="4" value="${c[4]}"></td><td class="calc">${cpa==='—'?'—':fmtNa(cpa)}</td></tr>`;});
+  const tb=S.channels.reduce((s,c)=>s+c[1],0),ts=S.channels.reduce((s,c)=>s+(+c[2]||0),0),tu=S.channels.reduce((s,c)=>s+(+c[3]||0),0),ta=S.channels.reduce((s,c)=>s+(+c[4]||0),0);
+  h+=`<tr class="tot"><td>TOTAL</td><td>${fmtNa(tb)}</td><td>${fmtNa(ts)}</td><td>${fmtN(tu)}</td><td>${tu?fmtNa(Math.round(ts/tu)):'—'}</td><td>${fmtN(ta)}</td><td>${ta?fmtNa(Math.round(ts/ta)):'—'}</td></tr>`;
+  const T=document.getElementById('channelTable');T.innerHTML=h;
+  T.querySelectorAll('input').forEach(inp=>bindInput(inp,v=>S.channels[+inp.dataset.c][+inp.dataset.k]=v));
+}
+function cohortTable(){
+  let h='<tr><th>Cohort</th><th>Size (W0)</th><th>W1</th><th>W2</th><th>W3</th><th>W4</th><th>W4 retention</th></tr>';
+  S.cohorts.forEach((c,idx)=>{const ret=c[1]?(c[5]/c[1]*100).toFixed(1)+'%':'—';
+    h+=`<tr><td>${c[0]}</td>`+[1,2,3,4,5].map(k=>`<td><input class="cell" data-co="${idx}" data-k="${k}" value="${c[k]}"></td>`).join('')+`<td class="calc">${ret}</td></tr>`;});
+  const T=document.getElementById('cohortTable');T.innerHTML=h;
+  T.querySelectorAll('input').forEach(inp=>bindInput(inp,v=>S.cohorts[+inp.dataset.co][+inp.dataset.k]=v));
+}
+function trustTable(){
+  let h='<tr><th>Metric</th><th>Current</th><th>Target</th><th>Status</th></tr>';
+  S.trust.forEach((r,idx)=>{const[name,cur,tgt,fmt,hib]=r;const disp=fmt=='pct'?(cur*100).toFixed(1):fmt=='num1'?cur.toFixed(1):cur;const tdisp=fmt=='pct'?(tgt*100).toFixed(1)+'%':fmt=='naira'?fmtNa(tgt):tgt;
+    h+=`<tr><td>${name}</td><td><input class="cell" data-tr="${idx}" value="${disp}">${fmt=='pct'?' %':''}</td><td>${tdisp}</td><td><span class="pill ${passTrust(r)?'ok':'bad'}">${passTrust(r)?'on track':'watch'}</span></td></tr>`;});
+  const T=document.getElementById('trustTable');T.innerHTML=h;
+  T.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{let v=parseFloat(inp.value);if(isNaN(v))v=0;const i=+inp.dataset.tr;if(S.trust[i][3]=='pct')v=v/100;S.trust[i][1]=v;persist();refresh();}));
+}
+function abList(){
+  const L=document.getElementById('abList');
+  L.innerHTML=S.ab.map((t,idx)=>{const a=t[5],b=t[6];let winA=false,winB=false;if(a!=null&&b!=null&&a!==''&&b!==''){const hib=!/cost/i.test(t[4]);if(hib){winA=+a>+b;winB=+b>+a;}else{winA=+a<+b;winB=+b<+a;}}
+    return `<div class="test"><h4>Test ${idx+1} — ${t[0]}</h4><div class="hyp">${t[1]}</div><div class="vars">
+      <div class="vchip ${winA?'win':''}"><div class="t">VARIANT A</div><div class="n">${t[2]}</div><input class="cell" style="margin-top:6px" data-ab="${idx}" data-s="5" placeholder="result" value="${a??''}"></div>
+      <div class="vchip ${winB?'win':''}"><div class="t">VARIANT B</div><div class="n">${t[3]}</div><input class="cell" style="margin-top:6px" data-ab="${idx}" data-s="6" placeholder="result" value="${b??''}"></div>
+      <div class="vchip" style="background:#fff;border:none"><div class="t">PRIMARY KPI</div><div class="n">${t[4]}</div><div class="t" style="margin-top:6px">Winner: <b style="color:${winA||winB?C.green:C.slate}">${winA?'A':winB?'B':'—'}</b></div></div>
+    </div></div>`;}).join('');
+  L.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{const v=inp.value===''?null:parseFloat(inp.value);S.ab[+inp.dataset.ab][+inp.dataset.s]=isNaN(v)?null:v;persist();abList();}));
+}
+
+// ---------- simulator ----------
+const SLD=[['spend','Monthly ad spend (₦)',500000,20000000,100000,v=>fmtNa(v)],['cac','CAC (₦)',500,8000,50,v=>fmtNa(v)],['activation','Activation rate (%)',10,90,1,v=>v+'%'],['retention','Monthly retention (%)',5,90,1,v=>v+'%'],['kfactor','Referral K-factor',0,0.95,0.05,v=>v.toFixed(2)],['arpu','Monthly ARPU (₦)',200,5000,50,v=>fmtNa(v)],['margin','Gross margin (%)',20,95,1,v=>v+'%']];
+function sliders(){
+  document.getElementById('sliders').innerHTML=SLD.map(([k,lab,mn,mx,st,f])=>`<div class="slider"><div class="row"><span>${lab}</span><b id="lab_${k}">${f(S.sim[k])}</b></div><input type="range" id="sld_${k}" min="${mn}" max="${mx}" step="${st}" value="${S.sim[k]}"></div>`).join('');
+  SLD.forEach(([k,,,,,f])=>{const el=document.getElementById('sld_'+k);el.addEventListener('input',()=>{S.sim[k]=parseFloat(el.value);document.getElementById('lab_'+k).textContent=f(S.sim[k]);persist();simOut();drawProj();renderKpis();});});
+}
+function simModel(){
+  const s=S.sim;const paid=s.cac?s.spend/s.cac:0;const eff=paid/Math.max(1-s.kfactor,0.05);
+  const activated=eff*(s.activation/100);const r=s.retention/100;const life=1/Math.max(1-r,0.01);
+  const cVal=s.arpu*(s.margin/100);const ltv=cVal*life;const ltvcac=s.cac?ltv/s.cac:0;const payback=cVal?s.cac/cVal:0;
+  let active=0;const proj=[];for(let m=0;m<6;m++){active=active*r+activated;proj.push(Math.round(active));}
+  return {paid,eff,activated,ltv,ltvcac,payback,proj};
+}
+function simOut(){
+  const m=simModel();
+  const cards=[
+    {l:'Monthly new users',v:fmtN(m.eff),hero:0},
+    {l:'Monthly activated',v:fmtN(m.activated),hero:0},
+    {l:'Customer LTV',v:fmtNa(m.ltv),hero:0},
+    {l:'Payback period',v:(isFinite(m.payback)?m.payback.toFixed(1):'—')+' mo',hero:0},
+    {l:'LTV : CAC ratio',v:(isFinite(m.ltvcac)?m.ltvcac.toFixed(1):'—')+'x',hero:1,good:m.ltvcac>=3},
+    {l:'Active users by month 6',v:fmtN(m.proj[5]),hero:1,good:true}
+  ];
+  document.getElementById('simOut').innerHTML=cards.map(c=>`<div class="out ${c.hero?'hero':''}"><div class="l">${c.l}</div><div class="v ${c.hero?(c.good?'good':'warn'):''}">${c.v}</div></div>`).join('');
+}
+
+// ---------- refresh all ----------
+function refresh(){renderKpis();funnelTable();channelTable();cohortTable();trustTable();abList();drawNS();drawBudget();drawFunnel();drawConv();drawCac();drawUsers();drawCohort();drawTrust();simOut();drawProj();}
+function init(){renderKpis();funnelTable();channelTable();cohortTable();trustTable();abList();sliders();drawNS();drawBudget();drawFunnel();drawConv();drawCac();drawUsers();drawCohort();drawTrust();simOut();drawProj();}
+
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset all data to the starting template?')){S=JSON.parse(JSON.stringify(DEFAULT));persist();init();}};
+
+(async()=>{const saved=await store.get('moni_dash');if(saved){try{const o=JSON.parse(saved);S=Object.assign(JSON.parse(JSON.stringify(DEFAULT)),o);}catch(e){}}init();})();
+</script>
+</body>
+</html>
